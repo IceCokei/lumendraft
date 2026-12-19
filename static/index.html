@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LumenDraft · Final Draft Workspace</title>
-  <script src="/static/theme-init.js"></script>
+  <script src="/static/theme-init.js?v=1.0.8"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e6bf7a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%231a1305'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=1.0.8">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"></div>
@@ -260,7 +260,7 @@
       </div>
       <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="关闭">×</button>
     </div>
-    <div class="modal-body">
+    <form class="modal-body" id="settingsForm" autocomplete="off">
       <div class="settings-section">
         <div class="section-title"><span>模型服务</span><small>OpenAI 兼容接口</small></div>
         <div class="seg presets">
@@ -298,7 +298,7 @@
         <p class="hint">保存设置后会自动检测连接；检测成功才能选择「AI / LLM」生成方式，检测失败会自动回退到本地提炼。</p>
         <button id="btnOpenModesFromSettings" class="link-btn sm" type="button">查看「本地提炼 vs AI / LLM」区别 →</button>
       </div>
-    </div>
+    </form>
     <div class="modal-foot">
       <button id="btnCancelSettings" class="btn ghost" type="button">取消</button>
       <button id="btnSaveSettings" class="btn primary" type="button">保存设置</button>
@@ -307,6 +307,6 @@
 </div>
 
 <div id="toastBucket" class="toast-bucket" aria-live="polite"></div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=1.0.8"></script>
 </body>
 </html>

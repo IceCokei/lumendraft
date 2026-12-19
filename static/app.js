@@ -4,6 +4,7 @@
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  function on(node, ev, fn) { if (node && node.addEventListener) node.addEventListener(ev, fn); }
 
   var LS = {
     settings: 'docq.settings.v1',
@@ -822,6 +823,7 @@
     el.bgScopeSeg = $('#bgScopeSeg'); el.bgWorkspaces = $('#bgWorkspaces'); el.bgScopeHint = $('#bgScopeHint');
     el.infoOverlay = $('#infoOverlay'); el.btnInfoClose = $('#btnInfoClose'); el.btnInfoClose2 = $('#btnInfoClose2');
     el.settingsOverlay = $('#settingsOverlay'); el.btnCloseSettings = $('#btnCloseSettings');
+    el.settingsForm = $('#settingsForm');
     el.btnCancelSettings = $('#btnCancelSettings'); el.btnSaveSettings = $('#btnSaveSettings');
     el.setBase = $('#setBase'); el.setKey = $('#setKey'); el.setModel = $('#setModel'); el.setTemp = $('#setTemp'); el.setOut = $('#setOut');
     el.pillDeepseek = $('#pillDeepseek'); el.pillOpenai = $('#pillOpenai'); el.pillClear = $('#pillClear');
@@ -830,12 +832,12 @@
     el.toastBucket = $('#toastBucket');
   }
   function bindEvents() {
-    if (el.brandHome) el.brandHome.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    el.navStudio.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    el.navLibrary.addEventListener('click', openBgModal);
-    el.navModes.addEventListener('click', openInfoModal);
-    el.btnSettings.addEventListener('click', openSettings);
-    if (el.themeSeg) el.themeSeg.addEventListener('click', function (e) {
+    if (el.brandHome) on(el.brandHome, 'click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    on(el.navStudio, 'click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    on(el.navLibrary, 'click', openBgModal);
+    on(el.navModes, 'click', openInfoModal);
+    on(el.btnSettings, 'click', openSettings);
+    if (el.themeSeg) on(el.themeSeg, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.theme-choice') : null;
       if (!b) return;
       // 手动选择后清除 URL 的 ?theme= 临时参数，刷新时以保存的选择为准
@@ -850,24 +852,26 @@
       applyThemeMode(b.getAttribute('data-theme-mode'), true);
     });
 
-    el.btnCloseSettings.addEventListener('click', closeSettings);
-    el.btnCancelSettings.addEventListener('click', closeSettings);
-    el.btnSaveSettings.addEventListener('click', saveSettingsFromModal);
-    el.btnTestLLM.addEventListener('click', testFieldsLLM);
-    el.btnOpenModesFromSettings.addEventListener('click', function () { el.settingsOverlay.classList.add('hidden'); openInfoModal(); });
-    el.pillDeepseek.addEventListener('click', function () { el.setBase.value = 'https://api.deepseek.com/v1'; el.setModel.value = 'deepseek-chat'; setTestStatus('已填入 DeepSeek 模板，保存时会自动检测连接', ''); });
-    el.pillOpenai.addEventListener('click', function () { el.setBase.value = 'https://api.openai.com/v1'; el.setModel.value = 'gpt-4o-mini'; setTestStatus('已填入 OpenAI 模板，保存时会自动检测连接', ''); });
-    el.pillClear.addEventListener('click', function () { el.setBase.value = ''; el.setKey.value = ''; el.setModel.value = ''; el.setTemp.value = 0.4; setTestStatus('已清空 LLM 字段，保存后使用本地提炼', ''); });
+    on(el.btnCloseSettings, 'click', closeSettings);
+    on(el.btnCancelSettings, 'click', closeSettings);
+    on(el.btnSaveSettings, 'click', saveSettingsFromModal);
+    on(el.settingsForm, 'submit', function (e) { e.preventDefault(); saveSettingsFromModal(); });
+    on(el.btnTestLLM, 'click', testFieldsLLM);
+    on(el.btnOpenModesFromSettings, 'click', function () { el.settingsOverlay.classList.add('hidden'); openInfoModal(); });
+    on(el.pillDeepseek, 'click', function () { el.setBase.value = 'https://api.deepseek.com/v1'; el.setModel.value = 'deepseek-chat'; setTestStatus('已填入 DeepSeek 模板，保存时会自动检测连接', ''); });
+    on(el.pillOpenai, 'click', function () { el.setBase.value = 'https://api.openai.com/v1'; el.setModel.value = 'gpt-4o-mini'; setTestStatus('已填入 OpenAI 模板，保存时会自动检测连接', ''); });
+    on(el.pillClear, 'click', function () { el.setBase.value = ''; el.setKey.value = ''; el.setModel.value = ''; el.setTemp.value = 0.4; setTestStatus('已清空 LLM 字段，保存后使用本地提炼', ''); });
 
-    el.btnInfoClose.addEventListener('click', function () { el.infoOverlay.classList.add('hidden'); });
-    el.btnInfoClose2.addEventListener('click', function () { el.infoOverlay.classList.add('hidden'); });
-    el.btnBgClose.addEventListener('click', closeBgModal);
-    el.btnBgCancel.addEventListener('click', closeBgModal);
-    el.btnBgApply.addEventListener('click', applyBg);
-    el.btnOpenBg.addEventListener('click', openBgModal);
-    el.bgSummary.addEventListener('click', openBgModal);
+    on(el.btnInfoClose, 'click', function () { el.infoOverlay.classList.add('hidden'); });
+    on(el.btnInfoClose2, 'click', function () { el.infoOverlay.classList.add('hidden'); });
+    on(el.btnBgClose, 'click', closeBgModal);
+    on(el.btnBgCancel, 'click', closeBgModal);
+    on(el.btnBgApply, 'click', applyBg);
+    on(el.btnOpenBg, 'click', openBgModal);
+    on(el.bgSummary, 'click', openBgModal);
 
     [el.settingsOverlay, el.infoOverlay, el.bgOverlay].forEach(function (ov) {
+      if (!ov) return;
       ov.addEventListener('click', function (e) {
         if (e.target !== ov) return;
         if (ov === el.bgOverlay) closeBgModal();
@@ -883,8 +887,8 @@
       }
     });
 
-    el.textInput.addEventListener('input', updateTextMeta);
-    el.btnSample.addEventListener('click', function () {
+    on(el.textInput, 'input', updateTextMeta);
+    on(el.btnSample, 'click', function () {
       el.textInput.value = SAMPLE;
       updateTextMeta();
       el.textInput.focus();
@@ -892,7 +896,7 @@
     });
 
     // engine toggle
-    el.engineRow.addEventListener('click', function (e) {
+    on(el.engineRow, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.engine-btn') : null;
       if (!b) return;
       var eng = b.getAttribute('data-engine');
@@ -911,7 +915,7 @@
       updateEngineUI();
     });
 
-    el.formatRow.addEventListener('click', function (e) {
+    on(el.formatRow, 'click', function (e) {
       var btn = e.target.closest ? e.target.closest('.fmt-btn[data-fmt]') : null;
       if (!btn) return;
       var f = btn.getAttribute('data-fmt');
@@ -922,27 +926,27 @@
     });
 
     // background modal events
-    el.bgGallery.addEventListener('click', function (e) {
+    on(el.bgGallery, 'click', function (e) {
       var del = e.target.closest ? e.target.closest('.bg-del') : null;
       if (del) { deleteBackground(del.getAttribute('data-del-bg'), e); return; }
       if (e.target.closest && e.target.closest('#bgUploadTile')) { el.bgFileInput.click(); return; }
       var tile = e.target.closest ? e.target.closest('.bg-tile[data-bg-id]') : null;
       if (tile) setDraftBg(tile.getAttribute('data-bg-id'));
     });
-    el.bgFileInput.addEventListener('change', function () { uploadBgFiles(el.bgFileInput.files); });
-    el.bgGallery.addEventListener('dragover', function (e) { e.preventDefault(); el.bgGallery.classList.add('dragover'); });
-    el.bgGallery.addEventListener('dragleave', function (e) { if (e.target === el.bgGallery) el.bgGallery.classList.remove('dragover'); });
-    el.bgGallery.addEventListener('drop', function (e) {
+    on(el.bgFileInput, 'change', function () { uploadBgFiles(el.bgFileInput.files); });
+    on(el.bgGallery, 'dragover', function (e) { e.preventDefault(); el.bgGallery.classList.add('dragover'); });
+    on(el.bgGallery, 'dragleave', function (e) { if (e.target === el.bgGallery) el.bgGallery.classList.remove('dragover'); });
+    on(el.bgGallery, 'drop', function (e) {
       e.preventDefault(); el.bgGallery.classList.remove('dragover');
       if (e.dataTransfer && e.dataTransfer.files) uploadBgFiles(e.dataTransfer.files);
     });
-    el.bgScopeSeg.addEventListener('click', function (e) {
+    on(el.bgScopeSeg, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.seg-btn') : null;
       if (!b || !bgDraft || bgDraft.id === 'theme') return;
       bgDraft.scope = b.getAttribute('data-scope') === 'custom' ? 'custom' : 'global';
       renderScopeUI();
     });
-    el.bgWorkspaces.addEventListener('click', function (e) {
+    on(el.bgWorkspaces, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.ws-check') : null;
       if (!b || !bgDraft || bgDraft.id === 'theme') return;
       if (!bgDraft.word && !bgDraft.ppt) { bgDraft.word = true; bgDraft.ppt = true; }
@@ -954,29 +958,29 @@
       renderScopeUI();
     });
 
-    el.queueTabs.addEventListener('click', function (e) {
+    on(el.queueTabs, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.qtab') : null;
       if (!b) return;
       queueFilter = b.getAttribute('data-filter') || 'all';
       $$('.qtab', el.queueTabs).forEach(function (x) { x.classList.toggle('active', x === b); });
       renderJobs();
     });
-    el.btnRefresh.addEventListener('click', function () { fetchBusy = false; refreshJobs(); });
-    el.btnOpenOut.addEventListener('click', function () {
+    on(el.btnRefresh, 'click', function () { fetchBusy = false; refreshJobs(); });
+    on(el.btnOpenOut, 'click', function () {
       api('/api/open-output', { method: 'POST', body: { output_dir: settings.output_dir || '' } }).then(function (data) {
         if (!data.ok) toast('打开目录失败：' + (data.error || ''), 'error');
         else toast('已打开：' + data.path, 'success');
       }).catch(function (e) { toast(e.message, 'error'); });
     });
-    el.btnCopyOut.addEventListener('click', function () {
+    on(el.btnCopyOut, 'click', function () {
       var p = el.outputPath.textContent || '';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(p).then(function () { toast('输出路径已复制', 'success'); },
           function () { toast('复制失败', 'error'); });
       } else { toast('当前浏览器不支持自动复制', 'error'); }
     });
-    el.jobList.addEventListener('click', onJobAction);
-    el.btnSubmit.addEventListener('click', submitTask);
+    on(el.jobList, 'click', onJobAction);
+    on(el.btnSubmit, 'click', submitTask);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshJobs(); });
   }
   function init() {

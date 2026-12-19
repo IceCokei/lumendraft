@@ -523,7 +523,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        # 禁止浏览器 / CDN / Cloudflare 缓存 HTML、JS、CSS 与接口响应，避免新旧资源错配
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("CDN-Cache-Control", "no-store")
+        self.send_header("Cloudflare-CDN-Cache-Control", "no-store")
+        self.send_header("Pragma", "no-cache")
         for k, v in SECURITY_HEADERS.items():
             self.send_header(k, v)
         hdrs = dict(headers or {})
