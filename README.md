@@ -129,6 +129,29 @@ docker run -d --name lumendraft -p 8799:8799 \
 
 ---
 
+## 访问密码（访问保护）
+
+- **进入主页面会先出现密码弹窗**；未认证时访问任何路径都只返回登录页，所有 `/api/*` 返回 401，密码错误无法进入任何页面。
+- **对称加密校验**：密码经 PBKDF2-HMAC-SHA256（210,000 次）派生 256-bit 密钥，用 **AES-256-GCM** 解密存储的校验密文；明文密码不落盘。登录成功后签发 **AES-256-GCM 加密的会话 Cookie**（HttpOnly、SameSite=Lax、默认 12 小时，HTTPS/反代 HTTPS 下自动加 Secure；服务重启后会话失效）。
+- **默认密码：`lumendraft`**。正式部署请务必修改：
+
+```bash
+# 方式 1：明文环境变量（简单）
+docker run -d --name lumendraft -p 8799:8799 -e ACCESS_PASSWORD='你的强密码' cokeii/lumendraft:latest
+
+# 方式 2：只保存 AES-256-GCM 校验密文，不在环境里写明文密码
+python gate.py --encrypt            # 交互输入密码，输出 ACCESS_PASSWORD_CIPHER=v1$...
+docker run -d --name lumendraft -p 8799:8799 -e ACCESS_PASSWORD_CIPHER='v1$...' cokeii/lumendraft:latest
+```
+
+  环境变量：`ACCESS_PASSWORD`（明文，启动时在内存生成 AES-GCM 校验密文）、`ACCESS_PASSWORD_CIPHER`（优先，直接使用加密校验串）、`ACCESS_SESSION_HOURS`（会话时长，默认 12）。
+- **防跨域 / 防 CSRF**：所有 `/api/*` 校验 `Origin`（缺失时写请求校验 `Referer`）必须与当前 `Host` / `X-Forwarded-Host`（或 `ALLOWED_ORIGINS`）同源；不输出任何 CORS 允许头，`OPTIONS` 预检返回 403。Cookie 为 HttpOnly + SameSite=Lax。
+- **限流**：同一 IP 连续 5 次密码错误后锁定 5 分钟（返回 429 + Retry-After），成功后清零。
+- **安全响应头**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`Cross-Origin-Resource-Policy/Opener-Policy: same-origin`、严格 CSP（登录页只允许内联样式/脚本，主页面只允许同源脚本）。
+- 反向代理场景：确保传递 `Host`（或 `X-Forwarded-Host`）与 `X-Forwarded-Proto: https`，否则写请求可能被同源校验拒绝或 Cookie 缺少 Secure。跨域嵌入无法使用；如需嵌入请通过 `ALLOWED_ORIGINS=https://your.site` 显式放行。
+
+---
+
 ## 隐私速览（不要上传到 GitHub）
 
 以下仅本地使用，已在 `.gitignore` 中忽略，**切勿提交**：

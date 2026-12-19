@@ -96,6 +96,10 @@
         if (!res.ok || (data && data.ok === false)) {
           var err = new Error((data && data.error) ? data.error : ('请求失败（' + res.status + '）'));
           err.status = res.status;
+          if (res.status === 401) {
+            // 会话失效 / 未登录：回到访问密码弹窗
+            setTimeout(function () { window.location.reload(); }, 60);
+          }
           throw err;
         }
         return data;

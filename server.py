@@ -21,12 +21,32 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 import bgstore
+import gate as gate_mod
 import generator
 import render_docx
 import render_pptx
 
 DATA_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
+
+GATE = None
+LOGIN_FAILS = {}
+LOGIN_LOCK = threading.Lock()
+LOGIN_WINDOW = 300
+LOGIN_MAX_FAILS = 5
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+APP_CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+           "script-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; "
+           "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+LOGIN_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+             "img-src data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 JOBS_FILE = os.path.join(DATA_DIR, "jobs.json")
 DEFAULT_OUT_DIR = os.path.join(BASE_DIR, "output")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -501,20 +521,146 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        if headers:
-            for k, v in headers.items():
-                self.send_header(k, v)
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
+        hdrs = dict(headers or {})
+        if content_type.startswith("text/html") and "Content-Security-Policy" not in hdrs:
+            hdrs["Content-Security-Policy"] = APP_CSP
+        for k, v in hdrs.items():
+            self.send_header(k, v)
         self.end_headers()
         try:
             self.wfile.write(body)
-        except BrokenPipeError:
+        except (BrokenPipeError, ConnectionError):
             pass
 
-    def _json(self, obj, status=200):
-        self._send(status, json.dumps(obj, ensure_ascii=False))
+    def _json(self, obj, status=200, headers=None):
+        self._send(status, json.dumps(obj, ensure_ascii=False), headers=headers)
 
     def _error(self, status, msg):
         self._json({"ok": False, "error": msg}, status)
+
+    # ---- access gate / request security ----
+    def _cookie(self, name):
+        raw = self.headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == name:
+                return urllib.parse.unquote(v.strip())
+        return ""
+
+    def _is_https(self):
+        if isinstance(self.connection, ssl.SSLSocket):
+            return True
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        return proto == "https" or (self.headers.get("X-Forwarded-Ssl") or "").strip().lower() in ("on", "1")
+
+    def _authed(self):
+        return GATE is not None and GATE.check_session(self._cookie(gate_mod.SESSION_COOKIE))
+
+    def _client_ip(self):
+        ip = (self.headers.get("CF-Connecting-IP") or "").strip()
+        if not ip:
+            ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return ip or (self.client_address[0] if self.client_address else "unknown")
+
+    def _allowed_hosts(self):
+        hosts = set()
+        for h in (self.headers.get("Host"), self.headers.get("X-Forwarded-Host")):
+            if h:
+                hosts.add(h.split(",")[0].strip().lower())
+        for item in (os.environ.get("ALLOWED_ORIGINS") or "").split(","):
+            item = item.strip()
+            if item:
+                try:
+                    hosts.add(urllib.parse.urlparse(item).netloc.lower() if "://" in item else item.lower())
+                except Exception:
+                    pass
+        hosts.discard("")
+        return hosts
+
+    def _netloc_allowed(self, value):
+        try:
+            netloc = urllib.parse.urlparse(value).netloc.lower()
+        except Exception:
+            return False
+        return bool(netloc) and netloc in self._allowed_hosts()
+
+    def _origin_ok(self):
+        # 阻止跨站请求 / CSRF：带 Origin 的请求必须同源；
+        # 写请求缺少 Origin 时再检查 Referer；普通 GET 顶层跳转不因外站 Referer 被拒。
+        hosts = self._allowed_hosts()
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            if origin.lower() == "null":
+                return False
+            try:
+                netloc = urllib.parse.urlparse(origin).netloc.lower()
+            except Exception:
+                return False
+            return bool(netloc) and netloc in hosts
+        if getattr(self, "command", "") in ("POST", "DELETE", "PUT", "PATCH"):
+            ref = (self.headers.get("Referer") or "").strip()
+            if ref:
+                try:
+                    netloc = urllib.parse.urlparse(ref).netloc.lower()
+                except Exception:
+                    return False
+                return bool(netloc) and netloc in hosts
+        return True
+
+    def _serve_login(self):
+        try:
+            with open(os.path.join(STATIC_DIR, "login.html"), "rb") as f:
+                data = f.read()
+        except Exception as e:
+            return self._send(500, "登录页面加载失败", "text/plain; charset=utf-8")
+        self._send(200, data, "text/html; charset=utf-8", {"Content-Security-Policy": LOGIN_CSP})
+
+    def _auth_cookie_header(self, token, max_age):
+        cookie = "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d" % (
+            gate_mod.SESSION_COOKIE, urllib.parse.quote(token), int(max_age))
+        if self._is_https():
+            cookie += "; Secure"
+        return cookie
+
+    def _handle_login(self):
+        try:
+            body = self._read_json()
+        except ValueError as e:
+            return self._error(400, str(e))
+        pwd = body.get("password") if isinstance(body, dict) else None
+        if not isinstance(pwd, str) or not pwd:
+            return self._json({"ok": False, "error": "请输入访问密码", "code": "PASSWORD_REQUIRED"}, 400)
+        ip = self._client_ip()
+        now = time.time()
+        with LOGIN_LOCK:
+            rec = [t for t in LOGIN_FAILS.get(ip, []) if now - t < LOGIN_WINDOW]
+            if rec:
+                LOGIN_FAILS[ip] = rec
+            else:
+                LOGIN_FAILS.pop(ip, None)
+            if len(rec) >= LOGIN_MAX_FAILS:
+                retry = max(1, int(LOGIN_WINDOW - (now - rec[0])))
+                return self._json({"ok": False, "error": "密码尝试次数过多，请 %d 秒后再试" % retry,
+                                   "code": "RATE_LIMITED", "retry_after": retry}, 429,
+                                  headers={"Retry-After": str(retry)})
+        ok = GATE is not None and GATE.verify(pwd)
+        if not ok:
+            with LOGIN_LOCK:
+                rec = [t for t in LOGIN_FAILS.get(ip, []) if now - t < LOGIN_WINDOW]
+                rec.append(now)
+                LOGIN_FAILS[ip] = rec
+            return self._json({"ok": False, "error": "密码错误，请重新输入", "code": "BAD_PASSWORD"}, 401)
+        with LOGIN_LOCK:
+            LOGIN_FAILS.pop(ip, None)
+        token = GATE.issue_session()
+        return self._json({"ok": True, "expires_in": GATE.session_seconds}, 200,
+                          headers={"Set-Cookie": self._auth_cookie_header(token, GATE.session_seconds)})
+
+    def _logout(self):
+        return self._json({"ok": True}, 200,
+                          headers={"Set-Cookie": self._auth_cookie_header("", 0)})
 
     def _read_json(self):
         try:
@@ -570,12 +716,28 @@ class Handler(BaseHTTPRequestHandler):
             return False
 
     # ---- GET ----
+    def do_OPTIONS(self):
+        # 不输出任何 CORS 允许头；跨域预检直接拒绝
+        self._error(403, "不允许跨域请求")
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(parsed.path)
         qs = urllib.parse.parse_qs(parsed.query)
         try:
-            if path in ("/", "/index.html"):
+            if not self._origin_ok():
+                return self._error(403, "已阻止跨域请求")
+            if path == "/api/auth/status":
+                return self._json({"ok": True, "authenticated": self._authed()})
+            if path.startswith("/api/"):
+                if not self._authed():
+                    return self._json({"ok": False, "error": "未登录或会话已过期", "code": "AUTH_REQUIRED"}, 401)
+            elif not self._authed():
+                # 未认证时任何非 API 路径都只返回登录弹窗，不泄露应用页面或静态资源
+                return self._serve_login()
+            if path in ("/", "/index.html", "/login"):
+                if path == "/login" and self._authed():
+                    return self._serve_login()
                 self._serve_file(os.path.join(STATIC_DIR, "index.html"), "text/html; charset=utf-8")
             elif path.startswith("/static/"):
                 self._serve_static(path[len("/static/"):])
@@ -631,6 +793,14 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(parsed.path)
         try:
+            if not self._origin_ok():
+                return self._error(403, "已阻止跨域请求")
+            if path == "/api/auth/login":
+                return self._handle_login()
+            if path == "/api/auth/logout":
+                return self._logout()
+            if not self._authed():
+                return self._json({"ok": False, "error": "未登录或会话已过期", "code": "AUTH_REQUIRED"}, 401)
             body = self._read_json()
             if path == "/api/llm/test":
                 raw_llm = body.get("llm") if isinstance(body, dict) and isinstance(body.get("llm"), dict) else {}
@@ -701,6 +871,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         parsed = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(parsed.path)
+        if not self._origin_ok():
+            return self._error(403, "已阻止跨域请求")
+        if not self._authed():
+            return self._json({"ok": False, "error": "未登录或会话已过期", "code": "AUTH_REQUIRED"}, 401)
         mb = re.match(r"^/api/backgrounds/([A-Za-z0-9_\-]+)$", path)
         if mb:
             try:
@@ -730,7 +904,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global WORKER, STOP
+    global WORKER, STOP, GATE
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8799)
@@ -740,6 +914,16 @@ def main():
     ap.add_argument("--ssl-key", default=os.environ.get("SSL_KEYFILE", ""),
                     help="PEM 私钥路径；与 --ssl-cert 同时提供时启用 HTTPS")
     args = ap.parse_args()
+
+    cipher_env = (os.environ.get("ACCESS_PASSWORD_CIPHER") or "").strip()
+    pwd_env = os.environ.get("ACCESS_PASSWORD") or ""
+    GATE = gate_mod.Gate(password=pwd_env or None, cipher=cipher_env or None)
+    if cipher_env:
+        gate_note = "已启用（ACCESS_PASSWORD_CIPHER · AES-256-GCM 校验）"
+    elif pwd_env:
+        gate_note = "已启用（ACCESS_PASSWORD）"
+    else:
+        gate_note = "已启用（默认密码 lumendraft，建议用 ACCESS_PASSWORD 或 ACCESS_PASSWORD_CIPHER 修改）"
 
     load_jobs()
     STOP = False
@@ -759,6 +943,7 @@ def main():
     print("LumenDraft 已启动：", url, flush=True)
     print("默认输出目录：", DEFAULT_OUT_DIR, flush=True)
     print("HTTPS：已启用" if tls_on else "HTTPS：未启用（纯 HTTP；如需 HTTPS 设置 SSL_CERTFILE / SSL_KEYFILE）", flush=True)
+    print("访问保护：", gate_note, flush=True)
     print("按 Ctrl+C 停止服务", flush=True)
     print("=" * 56, flush=True)
     if args.open:
