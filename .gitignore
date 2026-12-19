@@ -1,0 +1,29 @@
+# ---- 本地私有数据（禁止上传）----
+data/
+output/
+uploads/
+归档.zip
+*.zip
+
+# ---- 本机环境 / 缓存 ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# ---- 凭据 / 日志 / 运行状态 ----
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+*.log
+*.pid
+.server*
+
+# ---- Cloudflare / 前端构建（后续云端版本）----
+node_modules/
+dist/
+.wrangler/

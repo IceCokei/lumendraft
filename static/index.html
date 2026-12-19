@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LumenDraft · Final Draft Workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e6bf7a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%231a1305'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<!-- ===================== TOP BAR ===================== -->
+<header class="topbar">
+  <a class="brand" href="#" id="brandHome">
+    <span class="logo">✦</span>
+    <span class="brand-text"><strong>LumenDraft</strong><small>FINAL DRAFT WORKSPACE</small></span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <button class="nav-item active" id="navStudio" type="button">工作台</button>
+    <button class="nav-item" id="navLibrary" type="button">背景库</button>
+    <button class="nav-item" id="navModes" type="button">模式说明</button>
+  </nav>
+  <div class="top-tagline" title="AI DOCUMENT STUDIO ｜ 关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景">
+    <span class="tl-kicker">FINAL DRAFT WORKSPACE</span><span class="tl-sep">｜</span>关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景
+  </div>
+  <div class="top-actions">
+    <span id="llmBadge" class="chip">检测配置…</span>
+    <button id="btnTheme" class="icon-btn" type="button" title="切换浅色 / 深色主题" aria-label="切换主题"><span id="themeIcon">☾</span></button>
+    <button id="btnSettings" class="btn ghost small" type="button">⚙ 设置</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <div class="hero-stats">
+      <div class="stat"><b id="heroQueued">0</b><span>排队中</span></div>
+      <div class="stat"><b id="heroDone">0</b><span>已完成</span></div>
+      <div class="stat"><b id="heroTotal">0</b><span>累计任务</span></div>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <!-- ===================== LEFT : STUDIO ===================== -->
+    <section class="panel studio">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow sm"><i></i>STEP 01 — 输入与设定</span>
+          <h2>创作台</h2>
+        </div>
+        <button id="btnSample" class="link-btn" type="button">填入示例文本 →</button>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="textInput">文本内容</label>
+          <div class="field-meta"><span id="textCount">0 字</span><span class="dot-sep"></span><span id="taskCount">将生成 0 条任务</span></div>
+        </div>
+        <textarea id="textInput" class="textarea text-area" spellcheck="false"
+          placeholder="在这里粘贴文本……&#10;&#10;多篇文本请用单独一行 --- 分隔，将一次生成多条队列任务。"></textarea>
+        <p class="hint">多篇文本用单独一行 <code>---</code> 分隔；每段文本会独立提炼并生成一套成稿。</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label>生成方式</label>
+          <span class="micro" id="engineNote">未配置密钥时默认本地提炼</span>
+        </div>
+        <div class="format-row engine-row" id="engineRow">
+          <button type="button" class="fmt-btn engine-btn" data-engine="local">
+            <span class="fmt-ico engine-ico local">L</span>
+            <span class="fmt-copy"><b>本地提炼</b><small>离线 · 秒出 · 零成本</small></span>
+            <span class="check">✓</span>
+          </button>
+          <button type="button" class="fmt-btn engine-btn unavailable" data-engine="llm" id="btnEngineLlm" aria-disabled="true">
+            <span class="fmt-ico engine-ico llm">✦</span>
+            <span class="fmt-copy"><b>AI / LLM</b><small id="llmEngineSub">未配置密钥</small></span>
+            <span class="check">✓</span>
+          </button>
+        </div>
+        <p class="hint" id="engineHint">默认提示词已内置，无需填写。配置 LLM 并检测连接成功后即可切换为 AI / LLM 生成；未配置密钥时默认使用本地提炼。</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label>输出格式</label>
+          <span class="micro">不选 / 全选 = Word + PPT</span>
+        </div>
+        <div class="format-row" id="formatRow">
+          <button type="button" class="fmt-btn" data-fmt="word">
+            <span class="fmt-ico">W</span>
+            <span class="fmt-copy"><b>Word</b><small>结构化文档</small></span>
+            <span class="check">✓</span>
+          </button>
+          <button type="button" class="fmt-btn" data-fmt="ppt">
+            <span class="fmt-ico">P</span>
+            <span class="fmt-copy"><b>PPT</b><small>演示文稿</small></span>
+            <span class="check">✓</span>
+          </button>
+        </div>
+        <div class="format-result">将输出：<b id="formatResult">Word + PPT</b></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label>背景</label>
+          <button class="link-btn sm" id="btnOpenBg" type="button">背景库 / 上传</button>
+        </div>
+        <button class="bg-summary" id="bgSummary" type="button">
+          <span class="bg-thumb-wrap"><img id="bgNowThumb" alt="当前背景预览"></span>
+          <span class="bg-summary-text"><b id="bgNowName">默认暗金主题</b><small id="bgNowScope">主题自带 · 全局</small></span>
+          <span class="chev">›</span>
+        </button>
+      </div>
+
+      <button id="btnSubmit" class="btn primary big" type="button">
+        开始任务 <span class="kbd">⌘ / Ctrl + Enter</span>
+      </button>
+      <div class="studio-foot">
+        <span>单线程队列依次处理</span><span>·</span><span>排队任务可插队</span><span>·</span><span>完成后自动落到输出目录</span>
+      </div>
+    </section>
+
+    <!-- ===================== RIGHT : QUEUE ===================== -->
+    <section class="panel queue">
+      <div class="panel-head queue-head">
+        <div>
+          <span class="eyebrow sm"><i></i>STEP 02 — 队列与产物</span>
+          <h2>任务队列</h2>
+        </div>
+        <div class="queue-actions">
+          <button id="btnRefresh" class="icon-btn" type="button" title="刷新队列" aria-label="刷新队列">⟳</button>
+          <button id="btnOpenOut" class="btn ghost small" type="button">打开输出目录</button>
+        </div>
+      </div>
+
+      <div class="queue-bar">
+        <div class="queue-tabs" id="queueTabs">
+          <button class="qtab active" data-filter="all" type="button">全部 <b id="cAll">0</b></button>
+          <button class="qtab" data-filter="active" type="button">进行中 <b id="cActive">0</b></button>
+          <button class="qtab" data-filter="done" type="button">已完成 <b id="cDone">0</b></button>
+          <button class="qtab" data-filter="error" type="button">失败 <b id="cError">0</b></button>
+        </div>
+        <div class="live-pill"><i></i><span id="liveText">实时同步</span></div>
+      </div>
+
+      <div id="jobList" class="job-list"></div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-mark">✦</div>
+        <p id="emptyTitle">队列为空</p>
+        <span id="emptyDesc">在左侧粘贴文本、确认提示词与背景，点击「开始任务」<br>也可以先点「填入示例文本」看看效果。</span>
+      </div>
+
+      <div class="outbar">
+        <span class="out-label">OUTPUT</span>
+        <code id="outputPath">…</code>
+        <button id="btnCopyOut" class="mini-btn" type="button">复制路径</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ===================== BACKGROUND LIBRARY MODAL ===================== -->
+<div id="bgOverlay" class="overlay hidden">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="bgTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow sm"><i></i>BACKGROUND LIBRARY</span>
+        <h2 id="bgTitle">背景库</h2>
+      </div>
+      <button id="btnBgClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="lead">选择一套背景用于下一批成稿，或上传自己的图片。背景会按页面比例居中裁切；<b>Word 自动做淡化处理</b>保持文字可读，<b>PPT 自动叠加暗色遮罩</b>保证浅色文字清晰。</p>
+      <div id="bgGallery" class="bg-gallery"></div>
+      <input hidden id="bgFileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+      <p class="hint">支持 PNG / JPG / WebP，单张 ≤ 15 MB；也可以把图片直接拖进上方区域。</p>
+
+      <div class="scope-card" id="scopeCard">
+        <div class="scope-head">
+          <div>
+            <h3>应用范围</h3>
+            <p>默认勾选「全局生效」；也可以只在勾选的工作区里使用。</p>
+          </div>
+          <div class="seg" id="bgScopeSeg">
+            <button class="seg-btn active" data-scope="global" type="button">全局生效</button>
+            <button class="seg-btn" data-scope="custom" type="button">仅所选工作区</button>
+          </div>
+        </div>
+        <div class="scope-workspaces" id="bgWorkspaces">
+          <button class="ws-check selected" data-ws="word" type="button">
+            <span class="ws-box">✓</span>
+            <span><b>Word 文档</b><small>页面背景 · 自动淡化保持可读</small></span>
+          </button>
+          <button class="ws-check selected" data-ws="ppt" type="button">
+            <span class="ws-box">✓</span>
+            <span><b>PPT 演示</b><small>全页背景 · 自动叠加暗色遮罩</small></span>
+          </button>
+        </div>
+        <p class="hint" id="bgScopeHint"></p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnBgCancel" class="btn ghost" type="button">取消</button>
+      <button id="btnBgApply" class="btn primary" type="button">应用背景</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODES / INFO MODAL ===================== -->
+<div id="infoOverlay" class="overlay hidden">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow sm"><i></i>HOW IT WORKS</span>
+        <h2 id="infoTitle">本地提炼 vs AI / LLM</h2>
+      </div>
+      <button id="btnInfoClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="lead">同一个界面里有两种「内容引擎」，在创作台的「生成方式」按钮里切换；右上角状态会显示 LLM 是否连接正常。未配置密钥时默认本地提炼，配置 LLM 且通讯正常后 AI / LLM 按钮才可选择；AI 调用失败时会自动回退本地提炼，并在任务卡片上给出警告。</p>
+      <div class="table-scroll">
+        <table class="compare">
+          <thead><tr><th>维度</th><th class="col-local">本地提炼</th><th class="col-llm">AI / LLM</th></tr></thead>
+          <tbody>
+            <tr><td>工作原理</td><td>词频 n-gram、停用词过滤、句子切分、首句 / 首段组合</td><td>按提示词理解全文语义，生成标题、关键词、一句话核心与章节结构</td></tr>
+            <tr><td>关键词</td><td>只从原文挑高频词，可能生硬（把长短语或残片当地名）</td><td>语义归纳，可抽象、排序、区分主次，也更贴合标题</td></tr>
+            <tr><td>成稿结构</td><td>按段落机械分组，标题多为关键词；通常只有段落 + 要点列表</td><td>4–6 个逻辑章节；可生成小标题、引用、对比表格与结语</td></tr>
+            <tr><td>改写能力</td><td>只做截断，基本不改写原文</td><td>可压缩、改写、纠错、统一语气与语言风格</td></tr>
+            <tr><td>速度 / 成本</td><td>毫秒级、零成本、无需联网</td><td>每篇 2 次模型调用，秒级到分钟级，按 token 计费</td></tr>
+            <tr><td>隐私</td><td>文本完全不出本机</td><td>文本发送到你在设置里配置的 LLM 服务</td></tr>
+            <tr><td>稳定性</td><td>确定、可复现；质量上限较低</td><td>质量高但依赖模型与网络；JSON 异常时自动修复或回退</td></tr>
+            <tr><td>适用场景</td><td>离线预览、快速草稿、不便外发的文本</td><td>正式交付、长文提炼、需要章节与表格设计的成稿</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout-note">
+        实际流程（两段默认提示词已内置，界面无需填写）：① 提炼标题 / 关键词 / 一句话核心 → ② 生成章节、要点、引用与表格 → ③ 排版成 Word / PPT。选择「本地提炼」或 LLM 不可用时，①② 改用本地启发式完成；选择「AI / LLM」且连接正常时由模型完成。
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnInfoClose2" class="btn primary" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div id="settingsOverlay" class="overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow sm"><i></i>SETTINGS</span>
+        <h2 id="settingsTitle">设置</h2>
+      </div>
+      <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <div class="section-title"><span>模型服务</span><small>OpenAI 兼容接口</small></div>
+        <div class="seg presets">
+          <button id="pillDeepseek" class="pill" type="button">DeepSeek 模板</button>
+          <button id="pillOpenai" class="pill" type="button">OpenAI 模板</button>
+          <button id="pillClear" class="pill danger-ghost" type="button">清空 LLM 配置</button>
+        </div>
+        <label class="field-label" for="setBase">接口地址（Base URL）</label>
+        <input id="setBase" class="input" placeholder="例如 https://api.deepseek.com/v1" autocomplete="off">
+        <div class="two-cols">
+          <div>
+            <label class="field-label" for="setKey">API Key</label>
+            <input id="setKey" class="input" type="password" placeholder="sk-…" autocomplete="off">
+          </div>
+          <div>
+            <label class="field-label" for="setModel">模型名称</label>
+            <input id="setModel" class="input" placeholder="例如 deepseek-chat" autocomplete="off">
+          </div>
+        </div>
+        <div class="two-cols">
+          <div>
+            <label class="field-label" for="setTemp">温度 temperature</label>
+            <input id="setTemp" class="input" type="number" min="0" max="1.2" step="0.1" value="0.4">
+          </div>
+          <div>
+            <label class="field-label" for="setOut">输出目录</label>
+            <input id="setOut" class="input" placeholder="默认 ./output" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint">接口地址与模型都留空时，使用服务器环境变量 <code>LLM_BASE_URL</code> / <code>LLM_API_KEY</code> / <code>LLM_MODEL</code>；都没有配置时自动走「本地提炼」兜底。API Key 只存在浏览器 localStorage，随任务发往本机服务，不写入磁盘。</p>
+        <div class="llm-test-row">
+          <button id="btnTestLLM" class="btn ghost small" type="button">测试连接</button>
+          <span id="llmTestStatus" class="test-status">保存设置时会自动检测连接</span>
+        </div>
+        <p class="hint">保存设置后会自动检测连接；检测成功才能选择「AI / LLM」生成方式，检测失败会自动回退到本地提炼。</p>
+        <button id="btnOpenModesFromSettings" class="link-btn sm" type="button">查看「本地提炼 vs AI / LLM」区别 →</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnCancelSettings" class="btn ghost" type="button">取消</button>
+      <button id="btnSaveSettings" class="btn primary" type="button">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBucket" class="toast-bucket" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
