@@ -5,7 +5,7 @@
 
 LumenDraft（前身「成稿工作台」）是一个本地优先的内容成稿工具：输入一系列文本，选择生成方式（内置提示词的本地提炼 / AI · LLM）、输出格式（Word / PPT / 两者）、背景图与作用范围，任务进入单线程队列，可插队；完成后产物直接落在输出目录。
 
-界面采用深色 / 浅色双主题玻璃拟态设计，**默认跟随系统主题**；手动切换后会记住选择（`localStorage`），不会随系统主题错位切换。设计参考 Glisse 的 Liquid Glass、HeroUI v3 的语义 token 分层与 Astryx 的主题 token 架构，用原生 HTML/CSS/JS 实现，无前端构建链。
+界面采用深色 / 浅色双主题玻璃拟态设计，**默认跟随系统主题**；手动切换后会记住选择（同时写入 `localStorage` 与第一方 Cookie `ld_theme` 双保险；`localStorage` 被清理时由 Cookie 兜底并自动补回），刷新/重新登录都不会退回系统主题，也不会被系统主题变化覆盖。临时指定 `?theme=light|dark` 时以 URL 为准，手动切换后自动清除该参数并改为记住你的选择。设计参考 Glisse 的 Liquid Glass、HeroUI v3 的语义 token 分层与 Astryx 的主题 token 架构，用原生 HTML/CSS/JS 实现，无前端构建链。
 
 ## 预览
 
