@@ -21,3 +21,8 @@ docs
 README.md
 LICENSE
 .env.example
+
+# TLS certs / keys
+certs/
+*.pem
+*.key

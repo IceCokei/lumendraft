@@ -6,6 +6,7 @@ import json
 import mimetypes
 import os
 import re
+import ssl
 import subprocess
 import sys
 import threading
@@ -431,15 +432,66 @@ def delete_job(jid):
 # ----------------------------------------------------------------------------
 # HTTP
 # ----------------------------------------------------------------------------
+class QuietThreadingHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ssl.SSLError, ConnectionError, BrokenPipeError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "DocQueue/1.0"
+    server_version = "LumenDraft/1.0"
+    _tls_warn_at = 0.0
 
     def log_message(self, fmt, *args):
+        # 只输出干净的单行访问日志；过滤 TLS 握手等二进制噪声
+        if getattr(self, "_tls_mismatch", False):
+            return
         try:
-            sys.stdout.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+            msg = fmt % args if args else str(fmt)
+        except Exception:
+            msg = str(fmt)
+        msg = "".join(ch if (32 <= ord(ch) < 127 or ch == "\t") else " " for ch in str(msg))
+        msg = re.sub(r"\s+", " ", msg).strip()[:400]
+        if not msg:
+            return
+        try:
+            sys.stdout.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), msg))
             sys.stdout.flush()
         except Exception:
             pass
+
+    def parse_request(self):
+        raw = getattr(self, "raw_requestline", b"") or b""
+        # 浏览器用 https:// 访问纯 HTTP 端口时会先发 TLS ClientHello（0x16 0x03）
+        if len(raw) >= 3 and raw[0] == 0x16 and raw[1] == 0x03:
+            self._tls_mismatch = True
+            self.close_connection = True
+            now = time.time()
+            if now - Handler._tls_warn_at > 8:
+                Handler._tls_warn_at = now
+                try:
+                    sys.stdout.write("[%s] 收到 HTTPS/TLS 握手，但当前端口是纯 HTTP，已忽略并返回 400。请改用 http:// 访问，或配置 SSL_CERTFILE / SSL_KEYFILE 启用 HTTPS。\n" % time.strftime("%H:%M:%S"))
+                    sys.stdout.flush()
+                except Exception:
+                    pass
+            try:
+                body = ("LumenDraft: this port speaks plain HTTP.\n"
+                        "Use http:// instead, enable TLS with SSL_CERTFILE/SSL_KEYFILE, "
+                        "or terminate HTTPS at a reverse proxy.\n").encode("utf-8")
+                self.send_response_only(400, "HTTPS request to HTTP port")
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception:
+                pass
+            return False
+        return BaseHTTPRequestHandler.parse_request(self)
 
     # ---- responses ----
     def _send(self, status, body, content_type="application/json; charset=utf-8", headers=None):
@@ -683,18 +735,30 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8799)
     ap.add_argument("--open", action="store_true", help="open browser on start")
+    ap.add_argument("--ssl-cert", default=os.environ.get("SSL_CERTFILE", ""),
+                    help="PEM 证书路径；与 --ssl-key 同时提供时启用 HTTPS")
+    ap.add_argument("--ssl-key", default=os.environ.get("SSL_KEYFILE", ""),
+                    help="PEM 私钥路径；与 --ssl-cert 同时提供时启用 HTTPS")
     args = ap.parse_args()
 
     load_jobs()
     STOP = False
     WORKER = threading.Thread(target=worker_loop, name="docq-worker", daemon=True)
     WORKER.start()
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    httpd.daemon_threads = True
-    url = "http://%s:%d" % (args.host, args.port)
+    httpd = QuietThreadingHTTPServer((args.host, args.port), Handler)
+    tls_on = False
+    if args.ssl_cert and args.ssl_key:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain(certfile=args.ssl_cert, keyfile=args.ssl_key)
+        httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+        tls_on = True
+    scheme = "https" if tls_on else "http"
+    url = "%s://%s:%d" % (scheme, args.host, args.port)
     print("=" * 56, flush=True)
     print("LumenDraft 已启动：", url, flush=True)
     print("默认输出目录：", DEFAULT_OUT_DIR, flush=True)
+    print("HTTPS：已启用" if tls_on else "HTTPS：未启用（纯 HTTP；如需 HTTPS 设置 SSL_CERTFILE / SSL_KEYFILE）", flush=True)
     print("按 Ctrl+C 停止服务", flush=True)
     print("=" * 56, flush=True)
     if args.open:

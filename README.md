@@ -111,6 +111,24 @@ LumenDraft/
 
 ---
 
+## HTTPS 与反向代理
+
+- 默认监听纯 HTTP（`0.0.0.0:8799`）。如果浏览器用 `https://<host>:8799` 访问纯 HTTP 端口，TLS 握手会被拒绝；新版日志只打印一条干净提示，不再刷二进制乱码。
+- 要让容器端口直接提供 HTTPS，挂载证书并设置环境变量：
+
+```bash
+docker run -d --name lumendraft -p 8799:8799 \
+  -v "$PWD/certs:/app/certs:ro" \
+  -e SSL_CERTFILE=/app/certs/fullchain.pem \
+  -e SSL_KEYFILE=/app/certs/privkey.pem \
+  cokeii/lumendraft:latest
+```
+
+- 也可以让 Nginx / Caddy / 平台网关做 TLS 终止，再转发到 `http://127.0.0.1:8799`。
+- HTTPS 启用时启动日志会显示 `LumenDraft 已启动： https://...` 与 `HTTPS：已启用`；自签证书仅用于测试。
+
+---
+
 ## 隐私速览（不要上传到 GitHub）
 
 以下仅本地使用，已在 `.gitignore` 中忽略，**切勿提交**：

@@ -27,3 +27,8 @@ __pycache__/
 node_modules/
 dist/
 .wrangler/
+
+# TLS certs / keys
+certs/
+*.pem
+*.key
