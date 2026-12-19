@@ -35,9 +35,30 @@ macOS 也可双击 `start.command`。自定义端口：`PORT=9000 ./run.sh`。
 
 ### Docker（linux/amd64 已验证）
 
+Docker Hub：**`cokeii/lumendraft`**（标签 `latest` / `1.0.2`，多架构 `linux/amd64` + `linux/arm64`）。
+
+```bash
+# 1) 拉取最新镜像
+docker pull cokeii/lumendraft:latest
+
+# 2) 启动（-e ACCESS_PASSWORD 为访问密码；不设置时默认密码 lumendraft）
+docker run -d --name lumendraft --restart unless-stopped \
+  -p 8799:8799 \
+  -e ACCESS_PASSWORD='你的强密码' \
+  -v "$PWD/output:/app/output" \
+  -v "$PWD/uploads:/app/uploads" \
+  -v "$PWD/data:/app/data" \
+  cokeii/lumendraft:latest
+
+# 3) 打开 http://127.0.0.1:8799 ，输入访问密码进入工作台
+```
+
+也可以从源码本地构建（可选）：
+
 ```bash
 docker build --platform linux/amd64 -t lumendraft:amd64 .
 docker run --rm --platform linux/amd64 -p 8799:8799 \
+  -e ACCESS_PASSWORD='你的强密码' \
   -v "$PWD/output:/app/output" -v "$PWD/uploads:/app/uploads" -v "$PWD/data:/app/data" \
   lumendraft:amd64
 ```

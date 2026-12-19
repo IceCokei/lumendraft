@@ -37,7 +37,7 @@ LumenDraft 现在依赖 Python 的 `python-docx`、`python-pptx`、`Pillow` 在�
 
 ### 路线 B（改动最小，但需要 Cloudflare 付费计划）：Cloudflare Containers
 
-直接用现有 `Dockerfile`（linux/amd64）跑完整 Python 应用：
+直接用现有 `Dockerfile`（或 Docker Hub 镜像 `cokeii/lumendraft:latest`，linux/amd64 / arm64）跑完整 Python 应用：
 
 - 需要 Workers Paid 计划与 Containers 支持；用 Wrangler 配置 Worker + Containers（`@cloudflare/containers` 的 Durable Object 代理到容器 8799 端口），把 `DEEPSEEK_API_KEY` 作为 Worker Secret 注入容器环境。
 - 注意：容器实例默认不保证持久磁盘（`output/uploads/data` 需挂 R2 或接受重启丢失）；单实例队列适合小流量公益站，不适合高并发；冷启动与费用需自行评估。

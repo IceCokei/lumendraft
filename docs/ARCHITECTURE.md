@@ -55,5 +55,5 @@ server.py  (ThreadingHTTPServer, stdlib, 127.0.0.1:8799)
 
 ## 跨平台
 
-- 已验证 `linux/amd64`（python:3.12-slim 容器与 Docker 镜像构建）与 macOS arm64。
+- 已验证 `linux/amd64` 与 `linux/arm64` 多架构镜像（Docker Hub `cokeii/lumendraft:latest`，基于 python:3.12-slim）以及 macOS arm64。
 - `open` 目录：macOS 用 `open`，Linux 用 `xdg-open`，Windows 用 `os.startfile`；失败返回 `ok:false`。
