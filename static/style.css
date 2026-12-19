@@ -194,6 +194,18 @@ html[data-theme="light"] .ambient::after { opacity: 0.16; background-image: radi
   font-size: 15px; line-height: 1; cursor: pointer; transition: all 0.16s ease; padding: 0;
 }
 .icon-btn:hover { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 55%, transparent); transform: translateY(-1px); }
+.theme-seg {
+  display: inline-flex; align-items: center; gap: 2px; height: 34px; flex: none;
+  padding: 3px; border-radius: 999px; background: var(--field); border: 1px solid var(--line);
+}
+.theme-choice {
+  height: 26px; border: none; background: transparent; color: var(--muted);
+  font-family: inherit; font-size: 10.5px; letter-spacing: 0.2px; padding: 0 8px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap; transition: all 0.16s ease;
+}
+.theme-choice:hover { color: var(--text); }
+.theme-choice.active { color: var(--text); background: var(--surface-3); box-shadow: var(--thumb-shadow); }
+.theme-choice:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-family: inherit; cursor: pointer; border-radius: 12px; border: 1px solid transparent;

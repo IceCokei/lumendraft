@@ -22,12 +22,16 @@
     <button class="nav-item" id="navLibrary" type="button">背景库</button>
     <button class="nav-item" id="navModes" type="button">模式说明</button>
   </nav>
-  <div class="top-tagline" title="AI DOCUMENT STUDIO ｜ 关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景">
-    <span class="tl-kicker">FINAL DRAFT WORKSPACE</span><span class="tl-sep">｜</span>关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景
+  <div class="top-tagline" title="关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景">
+    关键词提炼 · 结构规划 · Word / PPT 双格式 · 队列插队 · 自定义背景
   </div>
   <div class="top-actions">
     <span id="llmBadge" class="chip">检测配置…</span>
-    <button id="btnTheme" class="icon-btn" type="button" title="切换浅色 / 深色主题" aria-label="切换主题"><span id="themeIcon">☾</span></button>
+    <div class="theme-seg" id="themeSeg" role="group" aria-label="主题模式">
+      <button class="theme-choice" data-theme-mode="auto" type="button" title="跟随系统自动切换主题" aria-pressed="false">适配主题</button>
+      <button class="theme-choice" data-theme-mode="light" type="button" title="固定浅色主题" aria-pressed="false">亮色</button>
+      <button class="theme-choice" data-theme-mode="dark" type="button" title="固定深色主题" aria-pressed="false">暗色</button>
+    </div>
     <button id="btnSettings" class="btn ghost small" type="button">⚙ 设置</button>
   </div>
 </header>

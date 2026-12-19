@@ -805,6 +805,14 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authed():
                 return self._json({"ok": False, "error": "未登录或会话已过期", "code": "AUTH_REQUIRED"}, 401)
             body = self._read_json()
+            if path == "/api/prefs/theme":
+                mode = body.get("theme") if isinstance(body, dict) else ""
+                if mode not in ("auto", "light", "dark"):
+                    return self._error(400, "主题参数无效（支持 auto / light / dark）")
+                cookie = "ld_theme=%s; Path=/; Max-Age=31536000; SameSite=Lax" % mode
+                if self._is_https():
+                    cookie += "; Secure"
+                return self._json({"ok": True, "theme": mode}, 200, headers={"Set-Cookie": cookie})
             if path == "/api/llm/test":
                 raw_llm = body.get("llm") if isinstance(body, dict) and isinstance(body.get("llm"), dict) else {}
                 cfg = generator.resolve_llm_config(raw_llm)

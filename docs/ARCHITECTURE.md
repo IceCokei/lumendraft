@@ -33,6 +33,7 @@ server.py  (ThreadingHTTPServer, stdlib, 127.0.0.1:8799)
 
 - `engine="local"` → `use_llm=False`；即便有 Key 也只走本地启发式（词频 n-gram、停用词、句子切分）。
 - `engine="llm"` → 使用默认提示词（`DEFAULT_KEYWORD_PROMPT` / `DEFAULT_STRUCTURE_PROMPT`）两段调用；LLM 调用失败自动回退本地并在 `warning` 记录原因。
+- `POST /api/prefs/theme` 保存主题模式（`auto` / `light` / `dark`），服务端返回 `Set-Cookie: ld_theme=...`（1 年）与前端 localStorage 双写。
 - `POST /api/llm/test` 用最少 tokens 发一条 `请只回复：OK`，供设置保存与页面加载时检测连通性；LLM 按钮只有在测试通过后才可选。
 - JSON 容错：`extract_json_object()` 去除 Markdown fence，尝试整段 / 首个平衡花括号对象；`normalize_structure()` 对字段做缺省、截断与类型修复。
 

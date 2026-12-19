@@ -1,18 +1,20 @@
 (function () {
   function norm(v) {
-    if (v === '"light"' || v === '"dark"') v = v.slice(1, -1);
-    return (v === 'light' || v === 'dark') ? v : null;
+    if (typeof v !== 'string') return null;
+    if (v === '"auto"' || v === '"light"' || v === '"dark"') v = v.slice(1, -1);
+    return (v === 'auto' || v === 'light' || v === 'dark') ? v : null;
   }
-  var t = null;
-  try { t = norm(localStorage.getItem('docq.theme.v1')); } catch (e) {}
-  if (!t) {
+  var mode = null;
+  try { mode = norm(localStorage.getItem('docq.theme.v1')); } catch (e) {}
+  if (!mode) {
     try {
-      var m = document.cookie.match(/(?:^|;\s*)ld_theme=(light|dark)(?:;|$)/);
-      if (m) t = m[1];
+      var m = document.cookie.match(/(?:^|;\s*)ld_theme=(auto|light|dark)(?:;|$)/);
+      if (m) mode = m[1];
     } catch (e) {}
   }
-  if (!t) {
-    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
-  }
-  document.documentElement.setAttribute('data-theme', t);
+  if (!mode) mode = 'auto';
+  var effective = (mode === 'light' || mode === 'dark')
+    ? mode
+    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-theme', effective);
 })();
