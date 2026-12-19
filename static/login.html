@@ -6,67 +6,76 @@
 <meta name="robots" content="noindex,nofollow">
 <title>LumenDraft · 访问验证</title>
 <style>
-:root { --bg:#070B14; --bg2:#0D1524; --panel:rgba(15,23,38,.88); --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16); --text:#F4F1EA; --muted:#9AA7BC; --faint:#6E7B90; --gold:#D8B56E; --gold2:#F0D398; --gold-soft:rgba(216,181,110,.12); --danger:#FF8C8C; --ok:#87E3B0; --shadow:0 30px 80px rgba(0,0,0,.55); --radius:26px; --ring:rgba(216,181,110,.35); }
-html[data-theme="light"] { --bg:#F4F0E7; --bg2:#EAE3D4; --panel:rgba(255,255,255,.86); --line:rgba(24,35,52,.10); --line2:rgba(24,35,52,.18); --text:#17202E; --muted:#5E6B7E; --faint:#8A93A2; --gold:#9B7429; --gold2:#B88A35; --gold-soft:rgba(155,116,41,.10); --danger:#C04545; --ok:#217A52; --shadow:0 30px 80px rgba(61,48,24,.16); --ring:rgba(155,116,41,.28); }
+:root { --bg:#070B14; --bg2:#0D1524; --panel:rgba(15,23,38,.88); --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16); --text:#F4F1EA; --muted:#9AA7BC; --faint:#6E7B90; --gold:#D8B56E; --gold2:#F0D398; --gold-soft:rgba(216,181,110,.12); --danger:#FF8C8C; --ok:#87E3B0; --shadow:0 30px 80px rgba(0,0,0,.55); --radius:26px; --ring:rgba(216,181,110,.35); --field:rgba(6,10,19,.55); }
+html[data-theme="light"] { --bg:#F4F0E7; --bg2:#EAE3D4; --panel:rgba(255,255,255,.86); --line:rgba(24,35,52,.10); --line2:rgba(24,35,52,.18); --text:#17202E; --muted:#5E6B7E; --faint:#8A93A2; --gold:#9B7429; --gold2:#B88A35; --gold-soft:rgba(155,116,41,.10); --danger:#C04545; --ok:#217A52; --shadow:0 30px 80px rgba(61,48,24,.16); --ring:rgba(155,116,41,.28); --field:rgba(255,255,255,.72); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; transition: background .2s; }
 body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(900px 520px at 78% 8%, rgba(216,181,110,.16), transparent 62%), radial-gradient(760px 560px at 10% 95%, rgba(72,108,168,.18), transparent 64%), linear-gradient(160deg, var(--bg2), var(--bg) 55%); pointer-events: none; }
 html[data-theme="light"] body::before { background: radial-gradient(900px 520px at 78% 8%, rgba(196,158,84,.22), transparent 62%), radial-gradient(760px 560px at 10% 95%, rgba(129,146,174,.16), transparent 64%), linear-gradient(160deg, var(--bg2), var(--bg) 55%); }
-.shell { position: relative; width: min(430px, 100%); }
-.card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 34px 30px 26px; box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.07); -webkit-backdrop-filter: blur(26px) saturate(1.25); backdrop-filter: blur(26px) saturate(1.25); animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+.shell { position: relative; width: min(436px, 100%); }
+.card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px 30px 22px; box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.07); -webkit-backdrop-filter: blur(26px) saturate(1.25); backdrop-filter: blur(26px) saturate(1.25); animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
-.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
-.mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(145deg, #F0D398, #C79A4B); color: #241B0B; box-shadow: 0 8px 22px rgba(216,181,110,.25), inset 0 1px 0 rgba(255,255,255,.4); }
-.brand b { display: block; font-family: Georgia, "Songti SC", "Noto Serif SC", serif; font-size: 21px; letter-spacing: .3px; font-weight: 600; }
-.brand small { display: block; margin-top: 3px; font-size: 9px; letter-spacing: 2.4px; color: var(--faint); }
-.lock { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); color: var(--gold); margin-bottom: 16px; }
-h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: .5px; }
-.lead { margin: 0 0 22px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
-.field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 8px; letter-spacing: .5px; }
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none; background: linear-gradient(145deg, #F0D398, #C79A4B); color: #241B0B; box-shadow: 0 8px 22px rgba(216,181,110,.25), inset 0 1px 0 rgba(255,255,255,.4); }
+.brand b { display: block; font-family: Georgia, "Songti SC", "Noto Serif SC", serif; font-size: 21px; letter-spacing: .3px; font-weight: 600; line-height: 1.15; }
+.brand small { display: block; margin-top: 4px; font-size: 8.5px; letter-spacing: 2.4px; color: var(--faint); white-space: nowrap; }
+.lock-badge { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; color: var(--gold); background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.14); }
+
+.title-block { margin-bottom: 22px; }
+h1 { margin: 0 0 9px; font-size: 21px; font-weight: 600; letter-spacing: .4px; line-height: 1.35; }
+.lead { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+
 .input-wrap { position: relative; }
-input[type="password"], input[type="text"] { width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg) 52%, transparent); color: var(--text); padding: 0 48px 0 15px; font-size: 15px; letter-spacing: 1px; outline: none; transition: border-color .16s, box-shadow .16s, background .16s; }
-html[data-theme="light"] input { background: rgba(255,255,255,.72); }
+.input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; display: grid; place-items: center; }
+input[type="password"], input[type="text"] { width: 100%; height: 50px; border-radius: 15px; border: 1px solid var(--line2); background: var(--field); color: var(--text); padding: 0 50px 0 44px; font-size: 15px; letter-spacing: .6px; outline: none; transition: border-color .16s, box-shadow .16s, background .16s; }
+input::placeholder { color: var(--faint); letter-spacing: .3px; }
 input:focus { border-color: var(--gold); box-shadow: 0 0 0 4px var(--ring); }
-.eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--faint); cursor: pointer; font-size: 15px; display: grid; place-items: center; }
-.eye:hover { color: var(--gold); background: var(--gold-soft); }
-button.submit { margin-top: 16px; width: 100%; height: 48px; border: 0; border-radius: 14px; cursor: pointer; font-size: 14.5px; font-weight: 600; letter-spacing: 1.4px; color: #22190A; background: linear-gradient(135deg, #F0D398, #C99B4C); box-shadow: 0 12px 26px rgba(201,155,76,.28), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .12s, filter .16s, opacity .16s; }
+input:focus ~ .input-icon, .input-wrap:focus-within .input-icon { color: var(--gold); }
+.eye { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--faint); cursor: pointer; display: grid; place-items: center; transition: color .15s, background .15s; }
+.eye:hover, .eye.on { color: var(--gold); background: var(--gold-soft); }
+.error { min-height: 19px; margin: 8px 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--danger); }
+button.submit { margin-top: 9px; width: 100%; height: 50px; border: 0; border-radius: 15px; cursor: pointer; font-size: 14.5px; font-weight: 600; letter-spacing: 1.4px; color: #22190A; background: linear-gradient(135deg, #F0D398, #C99B4C); box-shadow: 0 12px 26px rgba(201,155,76,.28), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .12s, filter .16s, opacity .16s; }
 button.submit:hover { transform: translateY(-1px); filter: brightness(1.04); }
 button.submit:active { transform: translateY(0); }
 button.submit:disabled { opacity: .6; cursor: wait; transform: none; }
-.error { min-height: 20px; margin-top: 12px; font-size: 12.5px; line-height: 1.55; color: var(--danger); text-align: center; }
-.hint { margin-top: 10px; text-align: center; font-size: 11px; line-height: 1.7; color: var(--faint); }
+.foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; letter-spacing: .7px; color: var(--faint); }
+.foot .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ok); margin-right: 6px; box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent); }
 .shake { animation: shake .32s ease; }
 @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
-.foot { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; letter-spacing: .7px; color: var(--faint); }
-.foot .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ok); margin-right: 6px; box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent); }
+.page-foot { margin-top: 16px; text-align: center; font-size: 10.5px; letter-spacing: .6px; color: var(--faint); }
+@media (max-width: 420px) { .card { padding: 24px 20px 18px; } .brand b { font-size: 19px; } .brand small { letter-spacing: 1.8px; } .lock-badge, .mark { width: 38px; height: 38px; border-radius: 12px; } }
 @media (prefers-reduced-motion: reduce) { .card, .shake { animation: none; } }
 </style>
 </head>
 <body>
 <div class="shell">
   <div class="card" id="card">
-    <div class="brand">
-      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z"/></svg></span>
-      <span class="brand-text"><b>LumenDraft</b><small>FINAL DRAFT WORKSPACE</small></span>
-    </div>
-    <div class="lock" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/></svg></div>
-    <h1>请输入访问密码</h1>
-    <p class="lead">当前站点已启用访问保护。输入正确密码后进入工作台；密码错误将无法进入任何页面。</p>
-    <form id="form" autocomplete="off" novalidate>
-      <div class="field">
-        <label for="password">访问密码</label>
-        <div class="input-wrap">
-          <input id="password" name="password" type="password" inputmode="text" autocomplete="current-password" placeholder="请输入密码" maxlength="1024" autofocus required>
-          <button type="button" class="eye" id="togglePwd" aria-label="显示或隐藏密码" title="显示 / 隐藏密码">◉</button>
-        </div>
+    <div class="card-head">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z"/></svg></span>
+        <span class="brand-text"><b>LumenDraft</b><small>FINAL DRAFT WORKSPACE</small></span>
       </div>
-      <button type="submit" class="submit" id="submitBtn">进入工作台</button>
+      <span class="lock-badge" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.6" r="1.25" fill="currentColor" stroke="none"/></svg></span>
+    </div>
+    <div class="title-block">
+      <h1>请输入访问密码</h1>
+      <p class="lead">当前站点已启用访问保护。输入正确密码后进入工作台；密码错误将无法进入任何页面。</p>
+    </div>
+    <form id="form" autocomplete="off" novalidate>
+      <div class="input-wrap">
+        <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="3.6"/><path d="M10.7 13 19 4.7"/><path d="M16.2 7.5l2.4 2.4"/><path d="M13.6 10.1l1.9 1.9"/></svg></span>
+        <input id="password" name="password" type="password" inputmode="text" autocomplete="current-password" placeholder="请输入访问密码" aria-label="访问密码" maxlength="1024" autofocus required>
+        <button type="button" class="eye" id="togglePwd" aria-label="显示密码" title="显示 / 隐藏密码"></button>
+      </div>
       <div class="error" id="error" role="alert" aria-live="polite"></div>
+      <button type="submit" class="submit" id="submitBtn">进入工作台</button>
     </form>
-    <div class="foot"><span><span class="dot"></span>受 AES-256-GCM 会话保护</span><span>v1.0.2</span></div>
+    <div class="foot"><span><span class="dot"></span>受 AES-256-GCM 会话保护</span><span>v1.0.3</span></div>
   </div>
-  <div class="hint">LumenDraft · Final Draft Workspace</div>
+  <div class="page-foot">LumenDraft · Final Draft Workspace</div>
 </div>
 <script>
 (function () {
@@ -82,11 +91,16 @@ button.submit:disabled { opacity: .6; cursor: wait; transform: none; }
   var card = document.getElementById('card');
   var toggle = document.getElementById('togglePwd');
   var busy = false;
+  var EYE_SHOW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_HIDE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.7A10.5 10.5 0 0 1 12 5.5c6.2 0 9.8 6.5 9.8 6.5a17.7 17.7 0 0 1-3.1 4"/><path d="M6.5 6.9C3.9 8.8 2.2 12 2.2 12s3.6 6.5 9.8 6.5c1.4 0 2.8-.3 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  toggle.innerHTML = EYE_SHOW;
 
   toggle.addEventListener('click', function () {
     var show = input.type === 'password';
     input.type = show ? 'text' : 'password';
-    toggle.textContent = show ? '◌' : '◉';
+    toggle.innerHTML = show ? EYE_HIDE : EYE_SHOW;
+    toggle.classList.toggle('on', show);
+    toggle.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
     input.focus();
   });
 
