@@ -478,6 +478,9 @@ class Handler(BaseHTTPRequestHandler):
         msg = re.sub(r"\s+", " ", msg).strip()[:400]
         if not msg:
             return
+        # 队列轮询（每 1.5 秒一次）成功日志不刷屏；失败/其他接口照常记录
+        if re.search(r'"GET /api/jobs HTTP/1\.[01]" 200\b', msg):
+            return
         try:
             sys.stdout.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), msg))
             sys.stdout.flush()
@@ -827,6 +830,11 @@ class Handler(BaseHTTPRequestHandler):
                     item = bgstore.add_background(body.get("filename"), body.get("data"))
                 except ValueError as e:
                     return self._error(400, str(e))
+                except MemoryError:
+                    return self._error(413, "图片过大，服务器内存不足，请压缩或降低分辨率后重试")
+                except Exception as e:
+                    traceback.print_exc()
+                    return self._error(500, "背景处理失败：%s" % e)
                 self._json({"ok": True, "item": item, "backgrounds": bgstore.list_backgrounds()})
                 return
             if path == "/api/jobs":

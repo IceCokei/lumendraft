@@ -40,7 +40,7 @@ server.py  (ThreadingHTTPServer, stdlib, 127.0.0.1:8799)
 
 - **Word (render_docx.py)**：A4、标题/副标题/关键词、深蓝 callout、要点速览、章节 H1/H2、段落、列表、引用块、三线数据表、结语与页脚字段（PAGE / NUMPAGES）。可选整页背景：Pillow 居中裁切 A4 比例并按亮度混合白色（72% / 58%），通过 `wp:anchor behindDoc="1"` 写入 `section.header` 与 `section.first_page_header`（相对整页定位）。
 - **PPT (render_pptx.py)**：13.333×7.5 in；封面 / 核心要点速览 / 章节（自动测量块高度，超过 4.82 in 自动分「续」页）/ 结语。块类型：p、h、list、quote、table；表格使用形状绘制行带。可选自定义背景：Pillow 居中裁切 16:9 → JPEG → 每页铺满 + 暗色遮罩（cover 0.56 / content 0.66 / closing 0.62）；结语长引文额外加半透明深色 scrim。
-- **背景 (bgstore.py)**：内置 4 项（theme / builtin-cover / builtin-content / builtin-closing）；上传支持 PNG/JPG/WebP（≤ 15 MB，base64 JSON），Pillow 校验、EXIF 校正、透明合成、最大 2560×1600、JPEG q90、360×203 缩略图，索引存 `uploads/backgrounds/index.json`。
+- **背景 (bgstore.py)**：内置 4 项（theme / builtin-cover / builtin-content / builtin-closing）；上传支持 PNG/JPG/WebP（≤ 15 MB，base64 JSON），Pillow 校验、EXIF 校正、透明合成、最大 2560×1600、JPEG q90、360×203 缩略图，索引存 `uploads/backgrounds/index.json`。上传串行执行（线程锁），先用文件头校验尺寸：PNG/WebP ≤ 1600 万像素、所有格式最长边 ≤ 20000px、JPEG ≤ 2 亿像素；JPEG 通过 `Image.draft()` 在解码阶段缩放，像素超限的压缩炸弹直接拒绝；处理完调用 `gc.collect()` + `malloc_trim(0)` 归还内存，避免小内存容器 OOM。
 - **前端 (static/)**：原生 JS；`app.js` 负责轮询 `/api/jobs`（1.5s）、渲染、队列筛选/插队/删除、设置、背景库、生成方式切换与 LLM 状态。主题通过 `html[data-theme]` + CSS 变量切换；`?theme=light` 可直接指定。
 
 ## 存储

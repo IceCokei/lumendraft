@@ -1,14 +1,28 @@
 # -*- coding: utf-8 -*-
 """Background library: built-in backgrounds + uploaded custom images."""
 import base64
+import gc
 import io
 import json
 import os
 import re
+import threading
 import time
 import uuid
+import warnings
 
 from PIL import Image, ImageOps
+
+warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning)
+
+# Hard limits so a small, highly compressed image cannot exhaust server memory.
+Image.MAX_IMAGE_PIXELS = 200_000_000
+MAX_BYTES = 15 * 1024 * 1024
+MAX_PIXELS = 16_000_000          # PNG / WebP header limit (16 MP)
+MAX_JPEG_PIXELS = 200_000_000    # JPEG is safely downscaled during decode via draft()
+MAX_SIDE = 20_000
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
+_LIB_LOCK = threading.Lock()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(BASE_DIR, "assets")
@@ -26,9 +40,6 @@ BUILTIN_DEFS = [
      "thumb_file": os.path.join(ASSETS, "bg_closing.png")},
 ]
 BUILTIN_IDS = {b["id"] for b in BUILTIN_DEFS}
-
-MAX_BYTES = 15 * 1024 * 1024
-
 
 def _ensure_dir():
     os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -120,36 +131,124 @@ def _parse_data_url(data):
     return raw
 
 
-def add_background(filename, data):
-    raw = _parse_data_url(data)
+def _release_memory():
+    """Return freed upload buffers to the OS (important inside small containers)."""
     try:
-        img = Image.open(io.BytesIO(raw))
-        img.verify()
-        img = Image.open(io.BytesIO(raw))
-        img = ImageOps.exif_transpose(img)
+        gc.collect()
+    except Exception:
+        pass
+    try:
+        import ctypes
+        import ctypes.util
+        name = ctypes.util.find_library("c")
+        if name:
+            trim = getattr(ctypes.CDLL(name), "malloc_trim", None)
+            if trim:
+                trim(0)
+    except Exception:
+        pass
+
+
+def add_background(filename, data):
+    # Uploads are serialized: concurrent large decodes cannot stack memory usage.
+    with _LIB_LOCK:
+        try:
+            return _add_background_locked(filename, data)
+        finally:
+            _release_memory()
+
+
+def _add_background_locked(filename, data):
+    raw = _parse_data_url(data)
+    bio = None
+    img = None
+    fmt = ""
+    try:
+        probe = Image.open(io.BytesIO(raw))
+        fmt = (probe.format or "").upper()
+        ow, oh = probe.size
+        probe.close()
+        if fmt not in ALLOWED_FORMATS:
+            raise ValueError("只支持 PNG / JPG / WebP 图片")
+        if ow <= 0 or oh <= 0:
+            raise ValueError("图片尺寸无效")
+        if ow > MAX_SIDE or oh > MAX_SIDE or ow * oh > MAX_JPEG_PIXELS:
+            raise ValueError("图片分辨率过大（最大边长 %d 像素）" % MAX_SIDE)
+        if fmt != "JPEG" and ow * oh > MAX_PIXELS:
+            raise ValueError("图片分辨率过大（PNG / WebP 不超过 %d 万像素，当前 %d×%d）" % (MAX_PIXELS // 10000, ow, oh))
+        bio = io.BytesIO(raw)
+        img = Image.open(bio)
+        if fmt == "JPEG":
+            # Let libjpeg decode at 1/2, 1/4, 1/8... scale: huge but valid JPEGs stay cheap.
+            try:
+                img.draft("RGB", (2560, 1600))
+            except Exception:
+                pass
+        try:
+            img = ImageOps.exif_transpose(img)
+        except Exception:
+            pass
+        if img.mode == "P":
+            img = img.convert("RGBA" if "transparency" in img.info else "RGB")
+        elif img.mode in ("LA", "PA", "RGBa", "La"):
+            img = img.convert("RGBA")
+        elif img.mode not in ("RGB", "RGBA"):
+            img = img.convert("RGB")
+        if img.width > 2560 or img.height > 1600:
+            img.thumbnail((2560, 1600), Image.LANCZOS)
+        if img.mode == "RGBA":
+            flat = Image.new("RGB", img.size, (11, 17, 29))
+            flat.paste(img, mask=img.getchannel("A"))
+            img = flat
+        elif img.mode != "RGB":
+            img = img.convert("RGB")
+        img.load()
+    except ValueError:
+        raise
+    except Image.DecompressionBombError:
+        raise ValueError("图片分辨率过大")
+    except MemoryError:
+        raise ValueError("图片过大，处理时内存不足，请压缩或降低分辨率后重试")
     except Exception:
         raise ValueError("无法识别的图片文件（支持 PNG / JPG / WebP）")
-    if img.mode in ("RGBA", "LA", "P"):
+    finally:
+        if bio is not None:
+            try:
+                bio.close()
+            except Exception:
+                pass
         try:
-            rgba = img.convert("RGBA")
-            base = Image.new("RGBA", rgba.size, (11, 17, 29, 255))
-            img = Image.alpha_composite(base, rgba).convert("RGB")
+            del raw
         except Exception:
-            img = img.convert("RGB")
-    elif img.mode != "RGB":
-        img = img.convert("RGB")
+            pass
 
-    # Normalise the stored source to a sane maximum size.
-    img.thumbnail((2560, 1600), Image.LANCZOS)
     _ensure_dir()
     uid = "bg_" + uuid.uuid4().hex[:10]
     while os.path.exists(os.path.join(UPLOAD_DIR, uid + ".jpg")):
         uid = "bg_" + uuid.uuid4().hex[:10]
     fname = uid + ".jpg"
-    img.save(os.path.join(UPLOAD_DIR, fname), "JPEG", quality=90, optimize=True, progressive=True)
-    thumb = _center_crop_resize(img, 360, 203)
     tname = uid + "_thumb.jpg"
-    thumb.save(os.path.join(UPLOAD_DIR, tname), "JPEG", quality=85, optimize=True)
+    fpath = os.path.join(UPLOAD_DIR, fname)
+    tpath = os.path.join(UPLOAD_DIR, tname)
+    try:
+        try:
+            img.save(fpath, "JPEG", quality=90, optimize=True, progressive=True)
+            thumb = _center_crop_resize(img, 360, 203)
+            thumb.save(tpath, "JPEG", quality=85, optimize=True)
+        except MemoryError:
+            for p in (fpath, tpath):
+                try:
+                    if os.path.exists(p):
+                        os.remove(p)
+                except OSError:
+                    pass
+            raise ValueError("图片过大，保存时内存不足，请压缩后重试")
+        width, height = img.size
+    finally:
+        try:
+            img.close()
+        except Exception:
+            pass
 
     raw_name = os.path.splitext(os.path.basename(str(filename or "自定义背景")))[0]
     raw_name = re.sub(r"\s+", " ", raw_name).strip()[:28] or "自定义背景"
@@ -161,8 +260,8 @@ def add_background(filename, data):
         "file": fname,
         "thumb_file": tname,
         "created_at": time.time(),
-        "width": img.width,
-        "height": img.height,
+        "width": width,
+        "height": height,
     }
     items = _load_custom()
     items.insert(0, item)
@@ -171,6 +270,11 @@ def add_background(filename, data):
 
 
 def delete_background(bg_id):
+    with _LIB_LOCK:
+        return _delete_background_locked(bg_id)
+
+
+def _delete_background_locked(bg_id):
     if bg_id in BUILTIN_IDS or not str(bg_id).startswith("bg_"):
         raise ValueError("内置背景不可删除")
     items = _load_custom()
