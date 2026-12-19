@@ -32,3 +32,6 @@ dist/
 certs/
 *.pem
 *.key
+
+# local screenshots (previews live in docs/previews)
+/*.png

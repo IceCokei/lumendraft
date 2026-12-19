@@ -26,3 +26,7 @@ LICENSE
 certs/
 *.pem
 *.key
+
+# local screenshots
+首页.png
+任务完成.png

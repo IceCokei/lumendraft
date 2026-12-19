@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>LumenDraft · 访问验证</title>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('docq.theme.v1');
+    if (t === '"light"' || t === '"dark"') t = t.slice(1, -1);
+    if (t !== 'light' && t !== 'dark') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
 <style>
 :root { --bg:#070B14; --bg2:#0D1524; --panel:rgba(15,23,38,.88); --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16); --text:#F4F1EA; --muted:#9AA7BC; --faint:#6E7B90; --gold:#D8B56E; --gold2:#F0D398; --gold-soft:rgba(216,181,110,.12); --danger:#FF8C8C; --ok:#87E3B0; --shadow:0 30px 80px rgba(0,0,0,.55); --radius:26px; --ring:rgba(216,181,110,.35); --field:rgba(6,10,19,.55); }
 html[data-theme="light"] { --bg:#F4F0E7; --bg2:#EAE3D4; --panel:rgba(255,255,255,.86); --line:rgba(24,35,52,.10); --line2:rgba(24,35,52,.18); --text:#17202E; --muted:#5E6B7E; --faint:#8A93A2; --gold:#9B7429; --gold2:#B88A35; --gold-soft:rgba(155,116,41,.10); --danger:#C04545; --ok:#217A52; --shadow:0 30px 80px rgba(61,48,24,.16); --ring:rgba(155,116,41,.28); --field:rgba(255,255,255,.72); }
@@ -80,10 +92,6 @@ button.submit:disabled { opacity: .6; cursor: wait; transform: none; }
 <script>
 (function () {
   'use strict';
-  try {
-    var t = JSON.parse(localStorage.getItem('docq.theme.v1') || '"dark"');
-    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-  } catch (e) {}
   var form = document.getElementById('form');
   var input = document.getElementById('password');
   var btn = document.getElementById('submitBtn');

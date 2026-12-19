@@ -228,12 +228,25 @@
       return { available: false, error: err.message };
     });
   }
+  function storedTheme() {
+    try {
+      var v = localStorage.getItem(LS.theme);
+      if (v === 'light' || v === 'dark') return v;
+      if (v === '"light"' || v === '"dark"') return v.slice(1, -1);
+    } catch (e) {}
+    return null;
+  }
+  function systemTheme() {
+    try {
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    } catch (e) { return 'dark'; }
+  }
   function applyTheme(t, persist) {
     theme = (t === 'light') ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', theme);
     if (el.themeIcon) el.themeIcon.textContent = theme === 'dark' ? '☾' : '☀';
     if (el.btnTheme) el.btnTheme.title = theme === 'dark' ? '切换到浅色主题' : '切换到深色主题';
-    if (persist !== false) writeStr(LS.theme, theme);
+    if (persist) writeStr(LS.theme, theme);
   }
   function updateOutputPath() {
     var p = settings.output_dir || (config && config.output_root) || state.output_root || './output';
@@ -783,7 +796,7 @@
     el.navLibrary.addEventListener('click', openBgModal);
     el.navModes.addEventListener('click', openInfoModal);
     el.btnSettings.addEventListener('click', openSettings);
-    el.btnTheme.addEventListener('click', function () { applyTheme(theme === 'dark' ? 'light' : 'dark'); });
+    el.btnTheme.addEventListener('click', function () { applyTheme(theme === 'dark' ? 'light' : 'dark', true); });
 
     el.btnCloseSettings.addEventListener('click', closeSettings);
     el.btnCancelSettings.addEventListener('click', closeSettings);
@@ -921,8 +934,17 @@
     selectedFormats = selectedFormats.filter(function (f) { return f === 'word' || f === 'ppt'; });
     bg = normBg(bg);
     var qp = new URLSearchParams(location.search);
-    var savedTheme = qp.get('theme') || readJSON(LS.theme, 'dark');
-    applyTheme(savedTheme === 'light' ? 'light' : 'dark', !qp.get('theme'));
+    var qpTheme = qp.get('theme');
+    var useQueryTheme = (qpTheme === 'light' || qpTheme === 'dark');
+    applyTheme(useQueryTheme ? qpTheme : (storedTheme() || systemTheme()), false);
+    if (window.matchMedia) {
+      var mqLight = window.matchMedia('(prefers-color-scheme: light)');
+      var onSystemTheme = function (ev) {
+        if (!useQueryTheme && !storedTheme()) applyTheme(ev.matches ? 'light' : 'dark', false);
+      };
+      if (mqLight.addEventListener) mqLight.addEventListener('change', onSystemTheme);
+      else if (mqLight.addListener) mqLight.addListener(onSystemTheme);
+    }
     updateFormatUI();
     updateTextMeta();
     updateOutputPath();

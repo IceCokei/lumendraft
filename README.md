@@ -5,7 +5,15 @@
 
 LumenDraft（前身「成稿工作台」）是一个本地优先的内容成稿工具：输入一系列文本，选择生成方式（内置提示词的本地提炼 / AI · LLM）、输出格式（Word / PPT / 两者）、背景图与作用范围，任务进入单线程队列，可插队；完成后产物直接落在输出目录。
 
-界面采用深色 / 浅色双主题玻璃拟态设计，参考 Glisse 的 Liquid Glass、HeroUI v3 的语义 token 分层与 Astryx 的主题 token 架构，用原生 HTML/CSS/JS 实现，无前端构建链。
+界面采用深色 / 浅色双主题玻璃拟态设计，**默认跟随系统主题**；手动切换后会记住选择（`localStorage`），不会随系统主题错位切换。设计参考 Glisse 的 Liquid Glass、HeroUI v3 的语义 token 分层与 Astryx 的主题 token 架构，用原生 HTML/CSS/JS 实现，无前端构建链。
+
+## 预览
+
+| Home · light theme | Task completed · dark theme (LLM) |
+|---|---|
+| ![LumenDraft home](docs/previews/home.png) | ![LumenDraft task completed](docs/previews/task-complete.png) |
+
+> 预览图为英文版界面截图（`docs/previews/`）；实际应用界面为简体中文，支持中英文文本内容成稿。
 
 ---
 
@@ -122,6 +130,7 @@ LumenDraft/
 ├── static/              # index.html / style.css / app.js（双主题原生前端）
 ├── assets/              # 内置 PPT 背景与主题缩略图
 ├── docs/                # ARCHITECTURE / PRIVACY / CLOUDFLARE 文档
+│   └── previews/        # 英文预览图 home.png / task-complete.png（README 引用）
 ├── Dockerfile           # linux/amd64 镜像
 ├── requirements.txt / run.sh / start.command
 ├── README.md / LICENSE / .gitignore
