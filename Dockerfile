@@ -1,5 +1,10 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.title="LumenDraft" \
+      org.opencontainers.image.description="LumenDraft — Final Draft Workspace. Turn raw text into polished Word & PPT drafts." \
+      org.opencontainers.image.source="https://github.com/IceCokei/lumendraft" \
+      org.opencontainers.image.licenses="MIT"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 

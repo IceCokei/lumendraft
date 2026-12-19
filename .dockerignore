@@ -1,8 +1,23 @@
+# ---- never send local state / secrets into the image build context ----
 .venv
+venv
 __pycache__
 *.pyc
 .DS_Store
+.git
+.gitignore
 output
 uploads
 data
-.git
+*.zip
+*.log
+*.pid
+.env
+.env.*
+.dev.vars
+.wrangler
+node_modules
+docs
+README.md
+LICENSE
+.env.example
